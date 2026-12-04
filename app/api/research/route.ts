@@ -7,6 +7,7 @@ import { buildResearchPrompt, buildFormatPrompt } from "@/lib/prompt";
 import { sanitizeUrls, fetchUrls, renderFetchedContext } from "@/lib/fetchUrls";
 import { splitSocialUrls, discoverFacebookUrl, scrapeFacebookPosts, renderSocialContext, SocialResult } from "@/lib/social";
 import { markDeadLinks } from "@/lib/linkCheck";
+import { sanitizeForModel } from "@/lib/sanitize";
 import { fundraisingSweep } from "@/lib/sweep";
 import { googleFundraiserResults } from "@/lib/googleSearch";
 
@@ -16,9 +17,9 @@ const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY!,
 });
 
-const RESEARCH_MODEL = "claude-sonnet-5";
-const REPAIR_MODEL = "claude-haiku-4-5"; // syntax repair needs speed, not depth
-const VERIFY_MODEL = "claude-haiku-4-5"; // verification is narrow checking work: fast model, big time savings
+const RESEARCH_MODEL = process.env.RESEARCH_MODEL || "claude-sonnet-5-5"; // env-overridable for instant rollback
+const REPAIR_MODEL = process.env.REPAIR_MODEL || "claude-haiku-4-5"; // syntax repair needs speed, not depth
+const VERIFY_MODEL = process.env.VERIFY_MODEL || "claude-haiku-4-5"; // verification is narrow checking work: fast model, big time savings
 
 // ---- TIME BUDGET GOVERNOR ----
 // Vercel caps this function at 300s. We track elapsed time and adapt so the
@@ -109,6 +110,7 @@ ${sweepFindings}`;
         ", "
       )}. Include these in the brief's social links so the franchisee can check them manually. Do not invent their contents.`;
   }
+  fetchedContext = sanitizeForModel(fetchedContext);
   const researchPrompt = buildResearchPrompt({ schoolName, location, fetchedContext });
 
   try {
@@ -176,8 +178,8 @@ ${sweepFindings}`;
     // Join the background social scrape; its posts enter the dossier here so
     // the verifier can check and expand them and the formatter can mine them.
     socialResult = await socialPromise;
-    const socialContext = renderSocialContext(socialResult);
-    const dossierWithSocial = socialContext ? dossier + "\n\n" + socialContext : dossier;
+    const socialContext = sanitizeForModel(renderSocialContext(socialResult));
+    const dossierWithSocial = sanitizeForModel(socialContext ? dossier + "\n\n" + socialContext : dossier);
 
     // ---- CALL 1.5: INDEPENDENT VERIFICATION PASS ----
     // A fresh model instance adversarially re-checks the dossier's key claims.
@@ -253,18 +255,33 @@ ${dossierWithSocial}
       dossier: verifiedDossier,
     });
 
-    const format = await anthropic.messages.create({
+    let format = await anthropic.messages.create({
       model: RESEARCH_MODEL,
-      max_tokens: 32000,
+      max_tokens: 64000,
       messages: [{ role: "user", content: formatPrompt }],
     });
 
     if (format.stop_reason === "max_tokens") {
-      console.error("FORMAT TRUNCATED at 32k output tokens; brief JSON is unexpectedly huge");
-      return NextResponse.json(
-        { error: "The research brief came back incomplete. Please run it again." },
-        { status: 500 }
-      );
+      // Never throw away a finished research over a formatting limit: retry once
+      // in compact mode (fewer bank items, shorter sources) before giving up.
+      console.error("FORMAT TRUNCATED at 64k output tokens; retrying in compact mode");
+      format = await anthropic.messages.create({
+        model: RESEARCH_MODEL,
+        max_tokens: 64000,
+        messages: [{
+          role: "user",
+          content:
+            formatPrompt +
+            "\n\nCOMPACT MODE (mandatory): your previous attempt exceeded the output limit. Keep every section but hold each personalization bank category to its 5 strongest items, named_people to 8, sources to 12, and keep every text field to one or two sentences.",
+        }],
+      });
+      if (format.stop_reason === "max_tokens") {
+        console.error("FORMAT TRUNCATED again in compact mode");
+        return NextResponse.json(
+          { error: "The research brief came back incomplete. Please run it again." },
+          { status: 500 }
+        );
+      }
     }
 
     const text = format.content
@@ -395,7 +412,7 @@ async function parseModelJson(text: string): Promise<any | null> {
   try {
     const repair = await anthropic.messages.create({
       model: REPAIR_MODEL,
-      max_tokens: 24000,
+      max_tokens: 48000,
       messages: [
         {
           role: "user",

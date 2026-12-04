@@ -6,6 +6,7 @@
 
 const SERPER_TIMEOUT_MS = 8000;
 const MAX_RESULTS_PER_QUERY = 6;
+let lastSerperFailure = "";
 
 interface GoogleHit {
   title: string;
@@ -24,7 +25,9 @@ async function serperSearch(query: string, apiKey: string): Promise<GoogleHit[]>
       body: JSON.stringify({ q: query, num: 10 }),
     });
     if (!res.ok) {
-      console.error(`Serper ${res.status} for query: ${query}`);
+      const body = await res.text().catch(() => "");
+      console.error(`Serper ${res.status} for query: ${query} :: ${body.slice(0, 200)}`);
+      lastSerperFailure = `${res.status} ${body.slice(0, 120)}`;
       return [];
     }
     const data = await res.json();
@@ -51,6 +54,7 @@ export async function googleFundraiserResults(
 ): Promise<string> {
   const apiKey = process.env.SERPER_API_KEY;
   if (!apiKey) return "";
+  lastSerperFailure = "";
 
   // Query set specified by Apex: quoted school name + location across the
   // fundraising vocabulary, plus site-restricted probes of vendor platforms.
@@ -87,7 +91,13 @@ export async function googleFundraiserResults(
         lines.push(`- ${tag}[query: ${queries[i]}] ${h.title} | ${h.link} | ${h.snippet}`);
       }
     });
-    if (!lines.length) return "";
+    if (!lines.length) {
+      if (lastSerperFailure) {
+        console.error(`GOOGLE LAYER DOWN: every Serper query failed (${lastSerperFailure}). Check credits at serper.dev.`);
+        return `GOOGLE LAYER STATUS: unavailable this run (Serper returned ${lastSerperFailure.slice(0, 60)}). Echo this in the social_dive field after the Facebook status, as "Google results layer: unavailable".`;
+      }
+      return "";
+    }
     return `GOOGLE SEARCH RESULTS (these are the actual Google results a franchisee would see for this school's fundraising; treat as leads, verify campus identity, follow up on anything relevant):\n${lines.join("\n")}`;
   } catch (e) {
     console.error("Google results layer failed (research proceeds without it):", e);

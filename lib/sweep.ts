@@ -7,7 +7,7 @@
 
 import type Anthropic from "@anthropic-ai/sdk";
 
-const SWEEP_MODEL = "claude-haiku-4-5"; // narrow retrieval work
+const SWEEP_MODEL = process.env.SWEEP_MODEL || "claude-haiku-4-5"; // narrow retrieval work
 
 export async function fundraisingSweep(
   anthropic: Anthropic,

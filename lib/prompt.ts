@@ -105,14 +105,14 @@ PULL QUOTE: the single most useful verbatim quote, with source.
 CHANGE SIGNALS: leadership or officer changes, growth, anything that makes now the right moment. "None found" if none.
 VENDOR HISTORY: question 2's answer, year by year, with evidence and confidence (confirmed / likely / operator unconfirmed / none found).
 MONEY TRAIL: question 3's answer, amounts and years included.
-NAMED PEOPLE: every named person, one per line, "Name : Role : tenure note".
+NAMED PEOPLE: decision-relevant people only, one per line, "Name : Role : tenure note": principal, assistant principals, PTA/PTO officers and committee chairs, counselor, PE teacher, district contacts. Do NOT list the whole staff directory; classroom teachers appear only when tied to a finding (a DonorsChoose project, an event they ran). Cap at 12.
 RECENT MOMENTS: dated, this school year first.
 THEIR WORDS: verbatim phrases.
 CALENDAR AND TIMING.
 CHARACTER EDUCATION: every effort found (homegrown or named), their verbatim language, and an emphasis judgment BY ACTION: high (the school visibly RUNS character-themed events or activities: character assemblies, kindness weeks, trait-of-the-month activities, character award ceremonies, service learning projects, active leadership clubs or buddy programs; recurring or this-school-year evidence), medium (a values IDENTITY without event evidence: mascot-branded values, a values page, motto system, podcast or spotlight series, or deliberate efforts that are talk rather than events), low (only incidental one-off mentions), none visible (nothing after genuinely checking About/mission/counselor pages). Identity alone never rates high; events actually run are what high means. One line of reasoning. NEVER justify a rating with "no named program found"; programs are optional packaging, action is the measure.
 GRADE LEVEL: elementary, middle, or unclear, with evidence.
 SOCIAL LINKS: social platform page URLs only.
-SOURCES: every source actually read: title, URL, deep read or not.
+SOURCES: the sources actually read, most useful first, capped at 15: title, URL, deep read or not.
 VERIFICATION SUMMARY: one sentence on what a final re-check pass added or corrected (run at least 2 closing searches to fill your weakest answers before writing).
 
 === RULES (absolute) ===
@@ -260,7 +260,7 @@ Return ONLY valid JSON (no markdown fences, no preamble) with this exact structu
     "things_funded": 0,
     "things_funded_list": ["short label for each distinct thing their fundraising money buys, e.g. 'K-5 field trips', 'teacher technology'"]
   },
-  "social_dive": "One plain sentence for the franchisee: whether the Facebook deep dive ran, which page was scraped and how many posts, or exactly why it did not run. If no SOCIAL DIVE STATUS appears in the dossier, write: not requested this run.",
+  "social_dive": "One or two plain sentences for the franchisee: whether the Facebook deep dive ran, which page was scraped and how many posts, or exactly why it did not run (if no SOCIAL DIVE STATUS appears in the dossier, write: not requested this run). If a GOOGLE LAYER STATUS line says it was unavailable, add: Google results layer: unavailable this run.",
   "living_profile": {
     "relationship_stage": "Current customer (public Apex page found) | Not confirmed publicly; franchisee to confirm",
     "current_fundraiser": "same as the fact strip",
@@ -275,7 +275,7 @@ Return ONLY valid JSON (no markdown fences, no preamble) with this exact structu
   },
   "verification_summary": "One sentence on what the verification pass added or corrected.",
   "sources": [
-    { "title": "Page or post title", "url": "https://...", "deep_read": true }
+    { "title": "Page or post title (cap the list at 15, most useful first)", "url": "https://...", "deep_read": true }
   ]
 }
 
@@ -286,7 +286,7 @@ CRITICAL RULES:
 4. ANTI-FABRICATION: Every personalization detail in the emails must come from bank items whose status is confirmed or single_source. Items marked needs_verification NEVER appear in emails. If a dossier section is empty, use empty arrays or empty strings plainly. The fact_strip may contain empty strings for unknown fields.
 5. MONEY LANGUAGE: NEVER use revenue, profit, percentage, split, financial upside, or dollar amounts. ONLY the approved phrases.
 6. GRADE LEVEL: K-5 uses the ELEMENTARY pitches (never naming a specific event; say a high-energy fitness event day). 6-8 uses the MIDDLE SCHOOL pitches (Color Games named). Middle school never mentions leadership lessons, character curriculum, or classroom visits.
-7. NAMED PEOPLE: List EVERY named person from the dossier in the bank, with tenure notes where known.
+7. NAMED PEOPLE: list the decision-relevant people from the dossier (cap 10), with tenure notes where known. Across the bank, keep each category to its 8 strongest items; quality over volume.
 8. JSON VALIDITY: Strictly valid JSON. Escape all double quotes inside strings as \\". Never put raw line breaks inside a string value: use \\n instead.
 9. Return ONLY the JSON object, starting with { and ending with }.`;
 }
