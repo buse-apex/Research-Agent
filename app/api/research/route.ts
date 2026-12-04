@@ -255,17 +255,23 @@ ${dossierWithSocial}
       dossier: verifiedDossier,
     });
 
-    let format = await anthropic.messages.create({
-      model: RESEARCH_MODEL,
-      max_tokens: 64000,
-      messages: [{ role: "user", content: formatPrompt }],
-    });
+    // Large max_tokens calls must stream (the SDK refuses non-streaming
+    // requests that could exceed 10 minutes). finalMessage() returns the
+    // same Message shape as create().
+    let format = await anthropic.messages
+      .stream({
+        model: RESEARCH_MODEL,
+        max_tokens: 64000,
+        messages: [{ role: "user", content: formatPrompt }],
+      })
+      .finalMessage();
 
     if (format.stop_reason === "max_tokens") {
       // Never throw away a finished research over a formatting limit: retry once
       // in compact mode (fewer bank items, shorter sources) before giving up.
       console.error("FORMAT TRUNCATED at 64k output tokens; retrying in compact mode");
-      format = await anthropic.messages.create({
+      format = await anthropic.messages
+        .stream({
         model: RESEARCH_MODEL,
         max_tokens: 64000,
         messages: [{
@@ -274,7 +280,8 @@ ${dossierWithSocial}
             formatPrompt +
             "\n\nCOMPACT MODE (mandatory): your previous attempt exceeded the output limit. Keep every section but hold each personalization bank category to its 5 strongest items, named_people to 8, sources to 12, and keep every text field to one or two sentences.",
         }],
-      });
+        })
+        .finalMessage();
       if (format.stop_reason === "max_tokens") {
         console.error("FORMAT TRUNCATED again in compact mode");
         return NextResponse.json(
@@ -410,7 +417,7 @@ async function parseModelJson(text: string): Promise<any | null> {
 
   // Stage 3: ask the model to repair its own output (no tools, cheap, fast)
   try {
-    const repair = await anthropic.messages.create({
+    const repair = await anthropic.messages.stream({
       model: REPAIR_MODEL,
       max_tokens: 48000,
       messages: [
@@ -423,7 +430,7 @@ async function parseModelJson(text: string): Promise<any | null> {
             candidate,
         },
       ],
-    });
+    }).finalMessage();
     const repairText = repair.content
       .filter((b: any) => b.type === "text")
       .map((b: any) => b.text)
